@@ -46,15 +46,14 @@
         *   **Build command**: **留空**。
         *   **Build output directory**: 填写 `frontend`。
 
-4.  **添加环境变量**:
-    *   在同一页面向下滚动，展开 **Environment variables (advanced)**。
-    *   点击 **Add variable**。
-        *   **Variable name**: `GH_TOKEN`
-        *   **Value**: 粘贴您在【第一步】中保存的 GitHub 令牌。
-        *   **【重要】** 点击 **Encrypt** 按钮加密。
-
-5.  **首次部署**:
+4.  **首次部署**:
     *   点击 **Save and Deploy**，等待部署完成。
+
+5.  **添加 GitHub 令牌 Secret**:
+    *   在 Pages 项目中打开 **Settings** -> **Variables and Secrets** -> **Add** -> **Secret**。
+    *   **Name** 填写 `GH_TOKEN`，**Value** 粘贴您在【第一步】中保存的 GitHub 令牌，然后保存。
+    *   令牌必须添加为 **Secret**，不要添加为普通明文变量。新版界面会在保存时加密，不再显示单独的 **Encrypt** 按钮。
+    *   如果要使用 Preview 部署，也要在 Preview 环境添加这个 Secret。
 
 6.  **关联 KV 存储** (用于存放聚合结果):
     *   先在同一个 Cloudflare 账户中打开 [Workers KV](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)，点击 **Create instance** 并创建 namespace。仅打开绑定下拉框不会自动创建 namespace。
