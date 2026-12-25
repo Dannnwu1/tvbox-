@@ -25,7 +25,8 @@ async function pollTaskStatus(taskId) {
                 statusDisplay.textContent = '状态: 正在初始化任务...';
                 return;
             }
-            throw new Error(`HTTP error! status: ${response.status}`);
+            const detail = await response.text();
+            throw new Error(`HTTP ${response.status}: ${detail || response.statusText}`);
         }
 
         const data = await response.json();
@@ -75,7 +76,8 @@ startBtn.addEventListener('click', async () => {
         // 2. Call the backend to start the task.
         const response = await fetch('/api/start-task', { method: 'POST' });
         if (!response.ok) {
-            throw new Error(`启动任务失败: ${response.statusText}`);
+            const detail = await response.text();
+            throw new Error(`启动任务失败 (HTTP ${response.status}): ${detail || response.statusText}`);
         }
         const data = await response.json();
 

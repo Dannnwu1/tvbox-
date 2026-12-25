@@ -120,6 +120,15 @@ export default {
             });
         }
 
+        if (
+            ['/api/start-task', '/api/task-status', '/subscribe.json'].includes(url.pathname) &&
+            !env.TVBOX_KV
+        ) {
+            return jsonResponse({
+                error: '配置错误: 未绑定 TVBOX_KV。请在 Pages 项目的 Settings > Bindings 中添加 KV namespace 并重新部署。'
+            }, 500);
+        }
+
         if (url.pathname === '/api/start-task' && request.method === 'POST') {
             const taskId = `task-${Date.now()}`;
             ctx.waitUntil(runAggregation(taskId, env));
