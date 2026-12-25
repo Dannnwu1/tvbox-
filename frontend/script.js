@@ -53,7 +53,9 @@ async function pollTaskStatus(taskId) {
 
     } catch (error) {
         console.error('轮询失败:', error);
-        statusDisplay.textContent = '状态: 轮询失败，请检查控制台。';
+        const message = error instanceof Error ? error.message : String(error);
+        logOutput.textContent = `错误: ${message}`;
+        statusDisplay.textContent = `状态: 轮询失败 - ${message}`;
         statusDisplay.className = 'status-failed';
         clearInterval(intervalId);
         startBtn.disabled = false;
