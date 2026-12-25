@@ -106,62 +106,52 @@ async function runAggregation(taskId, env) {
     }
 }
 
-/**
- * Main entry point for all requests.
- * @param {object} context - The Cloudflare runtime context object.
- */
-export async function onRequest(context) {
-    const { request, env, next } = context;
-    const url = new URL(request.url);
+export default {
+    async fetch(request, env, ctx) {
+        const url = new URL(request.url);
 
-    // Handle CORS preflight requests (OPTIONS method)
-    if (request.method === 'OPTIONS') {
-        return new Response(null, {
-            headers: {
-                'Access-Control-Allow-Origin': '*',
-                'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-                'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-            }
-        });
-    }
-
-    // --- API: Start Task ---
-    if (url.pathname === '/api/start-task' && request.method === 'POST') {
-        const taskId = `task-${Date.now()}`;
-        context.waitUntil(runAggregation(taskId, env));
-        return jsonResponse({
-            message: '任务已启动，请稍后查询状态。',
-            taskId: taskId
-        });
-    }
-
-    // --- API: Get Task Status ---
-    if (url.pathname === '/api/task-status') {
-        const taskId = url.searchParams.get('taskId');
-        if (!taskId) return jsonResponse({ error: '缺少 taskId' }, 400);
-
-        const taskStateJson = await env.TVBOX_KV.get(taskId);
-        if (!taskStateJson) return jsonResponse({ status: 'pending', logs: '正在初始化任务...' });
-
-        // Use jsonResponse to ensure CORS headers are included
-        return jsonResponse(JSON.parse(taskStateJson));
-    }
-
-    // --- Dynamic Route: Get Subscription File ---
-    if (url.pathname === '/subscribe.json') {
-        const latestResult = await env.TVBOX_KV.get('latest_aggregated_result');
-        if (!latestResult) {
-            return jsonResponse({ note: "尚未生成聚合数据，请先启动聚合任务。" }, 404);
+        if (request.method === 'OPTIONS') {
+            return new Response(null, {
+                headers: {
+                    'Access-Control-Allow-Origin': '*',
+                    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+                    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                }
+            });
         }
-        // Manually create response but ensure CORS headers are present
-        return new Response(latestResult, {
-            headers: {
-                'Content-Type': 'application/json;charset=UTF-8',
-                'Access-Control-Allow-Origin': '*'
-            }
-        });
-    }
 
-    // If no API route matches, serve the static assets.
-    return next();
-}
+        if (url.pathname === '/api/start-task' && request.method === 'POST') {
+            const taskId = `task-${Date.now()}`;
+            ctx.waitUntil(runAggregation(taskId, env));
+            return jsonResponse({
+                message: '任务已启动，请稍后查询状态。',
+                taskId: taskId
+            });
+        }
+
+        if (url.pathname === '/api/task-status') {
+            const taskId = url.searchParams.get('taskId');
+            if (!taskId) return jsonResponse({ error: '缺少 taskId' }, 400);
+
+            const taskStateJson = await env.TVBOX_KV.get(taskId);
+            if (!taskStateJson) return jsonResponse({ status: 'pending', logs: '正在初始化任务...' });
+
+            return jsonResponse(JSON.parse(taskStateJson));
+        }
+
+        if (url.pathname === '/subscribe.json') {
+            const latestResult = await env.TVBOX_KV.get('latest_aggregated_result');
+            if (!latestResult) {
+                return jsonResponse({ note: "尚未生成聚合数据，请先启动聚合任务。" }, 404);
+            }
+            return new Response(latestResult, {
+                headers: {
+                    'Content-Type': 'application/json;charset=UTF-8',
+                    'Access-Control-Allow-Origin': '*'
+                }
+            });
+        }
+
+        return env.ASSETS.fetch(request);
+    }
+};

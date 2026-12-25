@@ -31,9 +31,9 @@
 
 这是唯一需要在 Cloudflare 上操作的步骤。
 
-1.  **开始创建**:
-    *   登录 Cloudflare -> 左侧菜单选择 **Workers & Pages**。
-    *   点击 **Create application** -> **Pages** -> **Connect to Git**。
+1.  **开始创建 Pages 项目**:
+    *   登录 Cloudflare，并进入 **Workers & Pages**。Cloudflare 的页面入口名称可能会随版本更新而变化，请在可用选项中选择创建 **Pages** 项目或导入现有 Git 仓库。
+    *   确保创建的是 **Pages** 项目，而不是独立的 Worker 或仅包含静态资源的 Worker。本项目的 `frontend/_worker.js` 使用 Pages Functions Advanced mode 的 Module Worker 格式；如果页面提示 “Bindings cannot be added to a Worker that only has static assets”，说明创建的是错误的项目类型，请返回并选择 Pages。
 
 2.  **连接 GitHub 仓库**:
     *   选择您存放此项目的 GitHub 仓库，点击 **Begin setup**。
@@ -57,11 +57,12 @@
     *   点击 **Save and Deploy**，等待部署完成。
 
 6.  **关联 KV 存储** (用于存放聚合结果):
-    *   部署成功后，进入项目主页 -> **Settings** -> **Functions**。
-    *   向下滚动到 **KV namespace bindings** -> 点击 **Add binding**。
-        *   **Variable name**: `TVBox_KV`
-        *   **KV namespace**: 点击下拉框 -> **Create a namespace** -> 输入名称 (例如 `TVBox_KV`) -> **Create**。
-    *   **【重要】** 为了让绑定生效，需要**重新部署**。回到项目主页，在最新的部署记录上点击 **Retry deployment**。
+    *   先在同一个 Cloudflare 账户中打开 [Workers KV](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces)，点击 **Create instance** 并创建 namespace。仅打开绑定下拉框不会自动创建 namespace。
+    *   在 **Pages 项目**中打开 **Settings** -> **Bindings** -> **Add** -> **KV namespace**。
+        *   **Variable name**: `TVBOX_KV` (**必须完全一致**；大小写敏感，代码使用 `env.TVBOX_KV`)。
+        *   **KV namespace**: 选择刚创建的 namespace。Namespace 的名称可以自定义，与上面的 Variable name 不必相同。
+    *   如果还需要在 Preview 部署中使用，请在 Preview 环境也添加同一个 binding。
+    *   **【重要】** 保存绑定后，需要**重新部署**才能让它生效。回到项目主页，在最新的部署记录上点击 **Retry deployment**。
 
 ### 第三步：运行与使用
 
