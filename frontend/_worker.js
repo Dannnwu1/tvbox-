@@ -38,13 +38,13 @@ async function runAggregation(taskId, env) {
     };
 
     try {
-        log('任务开始: 聚合TVBox源');
+        log('Task started: aggregating TVBox sources.');
         await updateTaskState();
 
         // 1. Search GitHub.
-        log('步骤 1/3: 正在从 GitHub 搜索...');
+        log('Step 1/3: Searching GitHub...');
         const ghToken = env.GH_TOKEN;
-        if (!ghToken) throw new Error("配置错误: 未找到 GH_TOKEN 环境变量。");
+        if (!ghToken) throw new Error('Configuration error: GH_TOKEN secret is missing.');
 
         const query = 'q=sites+spider+extension:json+tvbox';
         const searchUrl = `https://api.github.com/search/code?${query}`;
@@ -55,21 +55,21 @@ async function runAggregation(taskId, env) {
                 'User-Agent': 'TVBox-Aggregator-Cloudflare'
             }
         });
-        if (!searchResponse.ok) throw new Error(`GitHub API 搜索失败: ${searchResponse.status}`);
+        if (!searchResponse.ok) throw new Error(`GitHub API search failed: ${searchResponse.status}`);
         const searchResult = await searchResponse.json();
         const sourceUrls = searchResult.items.map(item => item.html_url.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/'));
 
         if (sourceUrls.length === 0) {
-            log("警告: 未找到任何源文件。");
+            log('Warning: No source files found.');
             taskState.status = 'completed';
             await updateTaskState();
             return;
         }
-        log(`搜索完成，发现 ${sourceUrls.length} 个潜在源。`);
+        log(`Search complete. Found ${sourceUrls.length} potential sources.`);
         await updateTaskState();
 
         // 2. Download and merge.
-        log('步骤 2/3: 正在下载并合并...');
+        log('Step 2/3: Downloading and merging...');
         const downloadPromises = sourceUrls.map(url => fetch(url).then(res => res.json()).catch(() => null));
         const downloadResults = await Promise.all(downloadPromises);
 
@@ -85,21 +85,21 @@ async function runAggregation(taskId, env) {
                 });
             }
         }
-        log(`合并完成。聚合站点数: ${aggregatedJson.sites.length}`);
+        log(`Merge complete. Aggregated sites: ${aggregatedJson.sites.length}.`);
         await updateTaskState();
 
         // 3. Store the final result in KV.
-        log('步骤 3/3: 正在将最终结果写入KV...');
-        if (!env.TVBOX_KV) throw new Error("配置错误: 未绑定 TVBOX_KV 命名空间。");
+        log('Step 3/3: Writing the final result to KV...');
+        if (!env.TVBOX_KV) throw new Error('Configuration error: TVBOX_KV namespace is not bound.');
 
         await env.TVBOX_KV.put('latest_aggregated_result', JSON.stringify(aggregatedJson, null, 2));
-        log('写入成功！任务完成！');
+        log('Write successful. Task completed.');
 
         taskState.status = 'completed';
         await updateTaskState();
 
     } catch (error) {
-        log(`任务失败: ${error.message}`);
+        log(`Task failed: ${error.message}`);
         taskState.status = 'failed';
         taskState.error = error.message;
         await updateTaskState();
@@ -125,7 +125,7 @@ export default {
             !env.TVBOX_KV
         ) {
             return jsonResponse({
-                error: '配置错误: 未绑定 TVBOX_KV。请在 Pages 项目的 Settings > Bindings 中添加 KV namespace 并重新部署。'
+                error: 'Configuration error: TVBOX_KV is not bound. Add the KV namespace under Pages project Settings > Bindings, then redeploy.'
             }, 500);
         }
 
@@ -133,17 +133,17 @@ export default {
             const taskId = `task-${Date.now()}`;
             ctx.waitUntil(runAggregation(taskId, env));
             return jsonResponse({
-                message: '任务已启动，请稍后查询状态。',
+                message: 'Task started. Check its status shortly.',
                 taskId: taskId
             });
         }
 
         if (url.pathname === '/api/task-status') {
             const taskId = url.searchParams.get('taskId');
-            if (!taskId) return jsonResponse({ error: '缺少 taskId' }, 400);
+            if (!taskId) return jsonResponse({ error: 'Missing taskId.' }, 400);
 
             const taskStateJson = await env.TVBOX_KV.get(taskId);
-            if (!taskStateJson) return jsonResponse({ status: 'pending', logs: '正在初始化任务...' });
+            if (!taskStateJson) return jsonResponse({ status: 'pending', logs: 'Initializing task...' });
 
             return jsonResponse(JSON.parse(taskStateJson));
         }
@@ -151,7 +151,7 @@ export default {
         if (url.pathname === '/subscribe.json') {
             const latestResult = await env.TVBOX_KV.get('latest_aggregated_result');
             if (!latestResult) {
-                return jsonResponse({ note: "尚未生成聚合数据，请先启动聚合任务。" }, 404);
+                return jsonResponse({ note: 'No aggregated data yet. Start an aggregation task first.' }, 404);
             }
             return new Response(latestResult, {
                 headers: {

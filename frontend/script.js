@@ -22,7 +22,7 @@ async function pollTaskStatus(taskId) {
             // If the task is not found (404), it might still be initializing.
             // We'll just wait for the next poll.
             if (response.status === 404) {
-                statusDisplay.textContent = '状态: 正在初始化任务...';
+                statusDisplay.textContent = 'Status: Initializing task...';
                 return;
             }
             const detail = await response.text();
@@ -32,19 +32,19 @@ async function pollTaskStatus(taskId) {
         const data = await response.json();
 
         // Update UI elements with the latest state from the backend.
-        logOutput.textContent = data.logs || '等待日志...';
+        logOutput.textContent = data.logs || 'Waiting for logs...';
         logOutput.scrollTop = logOutput.scrollHeight;
-        statusDisplay.textContent = `状态: ${data.status}`;
+        statusDisplay.textContent = `Status: ${data.status}`;
 
         // Handle terminal states: completed or failed.
         if (data.status === 'completed') {
             statusDisplay.className = 'status-completed';
-            resultLink.innerHTML = `订阅地址: <a href="/subscribe.json" target="_blank">${window.location.origin}/subscribe.json</a>`;
+            resultLink.innerHTML = `Subscription URL: <a href="/subscribe.json" target="_blank">${window.location.origin}/subscribe.json</a>`;
             clearInterval(intervalId); // Stop polling
             startBtn.disabled = false;
         } else if (data.status === 'failed') {
             statusDisplay.className = 'status-failed';
-            statusDisplay.textContent = `状态: 任务失败 - ${data.error || '未知错误'}`;
+            statusDisplay.textContent = `Status: Task failed - ${data.error || 'Unknown error'}`;
             clearInterval(intervalId); // Stop polling
             startBtn.disabled = false;
         } else {
@@ -52,10 +52,10 @@ async function pollTaskStatus(taskId) {
         }
 
     } catch (error) {
-        console.error('轮询失败:', error);
+        console.error('Polling failed:', error);
         const message = error instanceof Error ? error.message : String(error);
-        logOutput.textContent = `错误: ${message}`;
-        statusDisplay.textContent = `状态: 轮询失败 - ${message}`;
+        logOutput.textContent = `Error: ${message}`;
+        statusDisplay.textContent = `Status: Polling failed - ${message}`;
         statusDisplay.className = 'status-failed';
         clearInterval(intervalId);
         startBtn.disabled = false;
@@ -68,10 +68,10 @@ async function pollTaskStatus(taskId) {
 startBtn.addEventListener('click', async () => {
     // 1. Reset UI to initial state.
     startBtn.disabled = true;
-    logOutput.textContent = '正在向后端发送启动请求...';
-    statusDisplay.textContent = '状态: 请求中...';
+    logOutput.textContent = 'Sending a request to start the task...';
+    statusDisplay.textContent = 'Status: Sending request...';
     statusDisplay.className = 'status-pending';
-    resultLink.innerHTML = '任务完成后将在此处显示...';
+    resultLink.textContent = 'The subscription URL will appear here when the task completes.';
     if (intervalId) clearInterval(intervalId);
 
     try {
@@ -79,23 +79,24 @@ startBtn.addEventListener('click', async () => {
         const response = await fetch('/api/start-task', { method: 'POST' });
         if (!response.ok) {
             const detail = await response.text();
-            throw new Error(`启动任务失败 (HTTP ${response.status}): ${detail || response.statusText}`);
+            throw new Error(`Failed to start task (HTTP ${response.status}): ${detail || response.statusText}`);
         }
         const data = await response.json();
 
         if (!data.taskId) {
-            throw new Error("后端未返回有效的任务ID。");
+            throw new Error('The server did not return a valid task ID.');
         }
 
         // 3. Start polling for the status of the returned task ID.
-        statusDisplay.textContent = '状态: 任务已启动，正在获取状态...';
+        statusDisplay.textContent = 'Status: Task started. Checking its status...';
         statusDisplay.className = 'status-running';
         intervalId = setInterval(() => pollTaskStatus(data.taskId), 3000);
 
     } catch (error) {
-        console.error('启动任务时出错:', error);
-        logOutput.textContent = `错误: ${error.message}`;
-        statusDisplay.textContent = '状态: 启动失败';
+        console.error('Failed to start task:', error);
+        const message = error instanceof Error ? error.message : String(error);
+        logOutput.textContent = `Error: ${message}`;
+        statusDisplay.textContent = 'Status: Start failed';
         statusDisplay.className = 'status-failed';
         startBtn.disabled = false;
     }
